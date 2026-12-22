@@ -1,0 +1,84 @@
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Adam Zat</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script src="/socket.io/socket.io.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101338;--card:#1d2257;--line:#343b85;--pink:#ff4f8b;--sun:#ffd23f;--mint:#2ee6a8;--sky:#4cc9ff;--vio:#8b6cff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 80% -5%,#4a2a8f,transparent 45%),var(--bg);color:#fff;font:500 16px Nunito,sans-serif;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+#app{max-width:440px;margin:auto}h1,h2,h3,.letter{font-family:Unbounded,sans-serif}
+h1{font-size:34px;margin:6px 0}h2{font-size:21px}h3{font-size:15px;color:var(--sun);margin:22px 0 6px}
+.sub{color:#b9bdf0;margin:0 0 18px}
+button,input{font:800 16px Nunito,sans-serif;border-radius:16px;padding:14px;width:100%;margin:5px 0;color:#fff;border:2px solid var(--line);background:var(--card)}
+input:focus{outline:0;border-color:var(--sky)}
+button{box-shadow:0 4px 0 #0007}button:active{transform:translateY(3px);box-shadow:none}
+button.go{background:var(--pink);border-color:var(--pink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.mode{margin:0;text-align:left;border:0;color:var(--bg);min-height:118px}
+.mode i{font-style:normal;font-size:30px;display:block}.mode small{display:block;font-weight:500;line-height:1.25}
+.mode:last-child{grid-column:1/-1;min-height:0}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0;overflow-wrap:anywhere}
+label{display:block;color:#b9bdf0;font-weight:800;margin-top:10px}
+.letter{width:132px;height:132px;margin:16px auto;display:grid;place-items:center;font-size:76px;color:var(--bg);background:var(--sun);border-radius:30px;box-shadow:0 10px 0 #b98f00;transform:rotate(-4deg)}
+.no{width:auto;flex:none;padding:8px 14px;margin:0}.on{background:#e5235f;border-color:#fff}
+.plus{color:var(--mint);font-weight:800;flex:none}
+.fly{position:fixed;bottom:10%;font-size:40px;animation:f 1.6s forwards;pointer-events:none}@keyframes f{to{transform:translateY(-60vh);opacity:0}}
+#clock{color:var(--sun);font-weight:800}
+</style></head><body><div id="app">…</div><script>
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const D={kk:{create:'Бөлме ашу',join:'Кіру',code:'Бөлме коды',top:'Рейтинг кестесі',classic:'Классикалық',friends:'Достармен',fast:'Жылдам',rating:'Рейтинг',team:'Командалық',invite:'Достарды шақыру',start:'Ойынды бастау',wait:'Жүргізушіні күтеміз',switch:'Команданы ауыстыру',done:'Дайын',vote:'Қате жауапқа ❌ қой',next:'Келесі',over:'Ойын бітті',pts:'ұпай',bonus:'бонус',home:'Басты бет',day:'Күн',week:'Апта',month:'Ай',empty:'Әзірге нәтиже жоқ',noroom:'Бөлме табылмады. Кодты тексер.',full:'Бөлме толы',few:'Кемінде 2 ойыншы керек',teams:'Екі командада да ойыншы болсын',auth:'Telegram арқылы аш',cats:['Адам есімі','Жануар','Қала','Зат','Киім','Машина','Бренд','Мамандық']},
+ru:{create:'Создать комнату',join:'Войти',code:'Код комнаты',top:'Таблица рейтинга',classic:'Классический',friends:'С друзьями',fast:'Быстрый',rating:'Рейтинг',team:'Командный',invite:'Пригласить друзей',start:'Начать игру',wait:'Ждём ведущего',switch:'Сменить команду',done:'Готово',vote:'Отметь ❌ неверные ответы',next:'Дальше',over:'Игра окончена',pts:'очков',bonus:'бонус',home:'На главную',day:'День',week:'Неделя',month:'Месяц',empty:'Пока нет результатов',noroom:'Комната не найдена. Проверь код.',full:'Комната заполнена',few:'Нужно минимум 2 игрока',teams:'В обеих командах нужны игроки',auth:'Открой через Telegram',cats:['Имя человека','Животное','Город','Вещь','Одежда','Машина','Бренд','Профессия']}};
+let lang='kk',S=null,key='',end=0,draft=Array(8).fill(''),user;
+const $=q=>document.querySelector(q),app=$('#app'),t=k=>D[lang][k];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const btn=(label,act,cls='')=>`<button class="${cls}" onclick="${act}">${label}</button>`;
+const io_=io(),emit=(e,d)=>io_.emit(e,d);
+let guest=sessionStorage.g||(sessionStorage.g=Math.random().toString(36).slice(2));
+io_.on('connect',()=>{
+  io_.emit('auth',{initData:tg?.initData,guest,name:'Қонақ '+guest.slice(0,3)},u=>{
+    if(!u)return app.textContent=t('auth');
+    user=u;const code=S?.code||tg?.initDataUnsafe?.start_param;
+    code?emit('join',{code}):home();
+  });
+});
+const MI={classic:['🎯','5 раунд, 90 секунд','var(--sun)'],friends:['🤝','Раунд санын өзің таңдайсың','var(--mint)'],fast:['⚡','3 раунд, 40 секунд','var(--sky)'],rating:['🏆','Ұпай рейтингке түседі','var(--pink)'],team:['⚔️','Екі команда жарысады','#b9a6ff']};
+function home(){S=null;key='';app.innerHTML=`<h1>Adam Zat</h1><p class="sub">Бір әріп, сегіз сөз. Кім жылдам?</p><div class="grid">`+
+  Object.keys(MI).map(m=>`<button class="mode" style="background:${MI[m][2]}" onclick="emit('create',{mode:'${m}',lang:'kk'})"><i>${MI[m][0]}</i>${t(m)}<small>${MI[m][1]}</small></button>`).join('')+
+  `</div><input id="code" maxlength="4" placeholder="${t('code')}">`+btn(t('join'),"emit('join',{code:$('#code').value})",'go')+btn('🏆 '+t('top'),"top_('day')")}
+function top_(p){io_.emit('top',{period:p},l=>app.innerHTML=`<h2>${t('top')}</h2><div class="row">${['day','week','month'].map(x=>btn(t(x),`top_('${x}')`,x===p?'go':'')).join('')}</div>`+
+  (l.map((x,i)=>`<div class="card row"><span>${i+1}. ${esc(x.name)}</span><b>${x.pts}</b></div>`).join('')||`<p>${t('empty')}</p>`)+btn(t('home'),'home()'))}
+function invite(){const url=S.link||location.origin;tg?.initData?tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent('Adam Zat: '+S.code)):navigator.clipboard.writeText(S.code)}
+function setAns(i,v){draft[i]=v;emit('answers',{a:draft})}
+function submit(){emit('answers',{a:draft,done:true})}
+const total=p=>p.score+p.bonus;
+function board(){
+  const ps=[...S.players].sort((a,b)=>total(b)-total(a));
+  const teams=S.mode==='team'?[0,1].map(n=>`<h3>${n?'🔵':'🔴'} ${ps.filter(p=>p.team===n).reduce((s,p)=>s+total(p),0)}</h3>`).join(''):'';
+  return teams+ps.map((p,i)=>`<div class="card row"><span>${i+1}. ${S.mode==='team'?(p.team?'🔵':'🔴'):''} ${esc(p.name)}</span><span><b>${p.score}</b> ${t('pts')} + ${p.bonus} ${t('bonus')}</span></div>`).join('');
+}
+function render(){
+  const me=S.players.find(p=>p.id===S.you),host=S.host===S.you,name=id=>esc(S.players.find(p=>p.id===id)?.name||'');
+  const next=l=>host?btn(l,"emit('start')",'go'):`<p>${t('wait')}</p>`;
+  let h=`<div class="row"><b>${S.code} · ${t(S.mode)}</b><span>${S.round}/${S.total} <span id="clock"></span></span></div>`;
+  if(S.phase==='lobby')h+=`<h2>${S.players.length}/20</h2>`+S.players.map(p=>`<div class="card">${S.mode==='team'?(p.team?'🔵':'🔴'):'🎮'} ${esc(p.name)}</div>`).join('')+
+    (S.mode==='friends'?(host?`<h3>Раунд саны</h3><div class="row">${[3,5,8].map(n=>btn(n,`emit('rounds',{n:${n}})`,n===S.total?'go':'')).join('')}</div>`:`<p>Раунд саны: ${S.total}</p>`):'')+btn(t('invite'),'invite()')+(S.mode==='team'?btn(t('switch'),"emit('team')"):'')+next(t('start'));
+  if(S.phase==='play')h+=`<div class="letter">${S.letter}</div>`+(me.done?`<p>${t('wait')}… ${S.players.filter(p=>p.done).length}/${S.players.length}</p>`:
+    t('cats').map((c,i)=>`<label>${c}</label><input placeholder="${S.letter}…" maxlength="30" value="${esc(draft[i])}" oninput="setAns(${i},this.value)">`).join('')+btn(t('done'),'submit()','go'));
+  if(S.phase==='vote'){h+=`<h2>${S.letter}: ${t('vote')}</h2>`+t('cats').map((c,i)=>`<h3>${c}</h3>`+S.answers.map(x=>`<div class="card row"><span>${name(x.id)}: <b>${esc(x.a[i])||'—'}</b></span>${x.id!==S.you&&x.a[i]?btn('❌ '+x.no[i].length,`emit('vote',{id:'${x.id}',i:${i}})`,'no '+(x.no[i].includes(S.you)?'on':'')):''}</div>`).join('')).join('')+
+    (me.done?`<p>${t('wait')}</p>`:btn(t('done'),"emit('ready')",'go'))}
+  if(S.phase==='result')h+=S.answers.filter(x=>x.pts).map(x=>`<div class="card"><h2>${name(x.id)}</h2>`+x.a.map((v,i)=>`<div class="row"><span>${t('cats')[i]}: <b>${esc(v)||'—'}</b></span><span class="plus">+${x.pts.base[i]}</span></div>`).join('')+`<div class="row"><span>${t('bonus')}</span><span class="plus">+${x.pts.all+x.pts.fast+x.pts.streak}</span></div></div>`).join('')+board()+next(t('next'));
+  if(S.phase==='end')h+=`<h1>🏆 ${t('over')}</h1>`+board()+next(t('start'))+btn(t('home'),'location.reload()');
+  if(S.phase!=='play')h+=`<div class="row">${['😂','🔥','👏','🤔','😱'].map(e=>btn(e,`emit('react',{e:'${e}'})`)).join('')}</div>`;
+  app.innerHTML=h;tick();
+}
+io_.on('state',s=>{
+  if(s.phase==='play'&&(S?.round!==s.round||S?.phase!=='play'))draft=[...(s.mine||Array(8).fill(''))];
+  S=s;lang=s.lang;end=Date.now()+s.left;
+  const me=s.players.find(p=>p.id===s.you);
+  const k=s.phase==='play'?['play',s.round,me.done,me.done&&s.players.filter(p=>p.done).length].join():JSON.stringify({...s,left:0});
+  if(k!==key){key=k;const y=window.lastPhase===s.phase?scrollY:0;window.lastPhase=s.phase;render();scrollTo(0,y)}
+});
+io_.on('err',e=>{tg?.initData?tg.showAlert(t(e)):alert(t(e));if(!S)home()});
+io_.on('react',e=>{const d=document.createElement('div');d.className='fly';d.textContent=e;d.style.left=Math.random()*80+'%';document.body.append(d);setTimeout(()=>d.remove(),1600)});
+function tick(){const c=$('#clock');if(c&&S&&(S.phase==='play'||S.phase==='vote'))c.textContent='⏱ '+Math.max(0,Math.ceil((end-Date.now())/1000))}
+setInterval(tick,500);
+</script></body></html>
