@@ -1,0 +1,298 @@
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Adam Zat</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script src="/socket.io/socket.io.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Montserrat:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101338;--card:#1d2257;--line:#343b85;--pink:#ff4f8b;--sun:#ffd23f;--mint:#2ee6a8;--sky:#4cc9ff;--vio:#8b6cff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 80% -5%,#4a2a8f,transparent 45%),var(--bg);color:#fff;font:500 16px Nunito,sans-serif;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+#app{max-width:440px;margin:auto}h1,h2,h3,.letter{font-family:Unbounded,sans-serif}
+h1{font-size:34px;margin:6px 0}h2{font-size:21px}h3{font-size:15px;color:var(--sun);margin:22px 0 6px}
+.sub{color:#b9bdf0;margin:0 0 18px}
+button,input{font:800 16px Nunito,sans-serif;border-radius:16px;padding:14px;width:100%;margin:5px 0;color:#fff;border:2px solid var(--line);background:var(--card)}
+input:focus{outline:0;border-color:var(--sky)}
+button{box-shadow:0 4px 0 #0007}button:active{transform:translateY(3px);box-shadow:none}
+button.go{background:var(--pink);border-color:var(--pink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.mode{margin:0;text-align:left;border:0;color:var(--bg);min-height:118px}
+.mode i{font-style:normal;font-size:30px;display:block}.mode small{display:block;font-weight:500;line-height:1.25}
+.mode:last-child{grid-column:1/-1;min-height:0}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0;overflow-wrap:anywhere}
+label{display:block;color:#b9bdf0;font-weight:800;margin-top:10px}
+.letter{width:132px;height:132px;margin:16px auto;display:grid;place-items:center;font-size:76px;color:var(--bg);background:var(--sun);border-radius:30px;box-shadow:0 10px 0 #b98f00;transform:rotate(-4deg)}
+.no{width:auto;flex:none;padding:8px 14px;margin:0}.on{background:#e5235f;border-color:#fff}
+.plus{color:var(--mint);font-weight:800;flex:none}
+
+#clock{color:var(--sun);font-weight:800}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}.rm{font-weight:800}
+.exit{width:auto;margin:0;padding:8px 14px;font-size:14px;background:#3b1a3f;border-color:#ff5d7a}
+.codebox{text-align:center;background:linear-gradient(135deg,#8b6cff,#ff4f8b);border-radius:24px;padding:16px;margin:12px 0;box-shadow:0 8px 0 #0006}
+.codebox b{display:block;font:800 44px Unbounded,sans-serif;letter-spacing:.2em;margin:4px 0}.codebox small{opacity:.85}
+.player{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:10px 12px;margin:8px 0;animation:pop .35s both}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:800 18px Unbounded,sans-serif;color:#101338;flex:none}
+.pn{flex:1;font-weight:800;overflow-wrap:anywhere}.pn em{font-weight:500;color:#b9bdf0}
+.crown{background:#ffd23f;color:#101338;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;flex:none}
+.hint{text-align:center;color:#b9bdf0;margin:12px 0}.dots::after{content:'';animation:d 1.2s steps(4) infinite}
+@keyframes d{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.off{opacity:.55}
+.react{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:6px 10px;background:#1d2257ee;border:2px solid var(--line);border-radius:999px;backdrop-filter:blur(8px);z-index:5}
+.react button{width:auto;margin:0;padding:6px 9px;font-size:27px;border:0;background:transparent;box-shadow:none;border-radius:50%;transition:transform .15s}.react button:active{transform:scale(1.6) rotate(-12deg)}
+.fly{position:fixed;bottom:90px;z-index:9;text-align:center;pointer-events:none;animation:fly 2.2s ease-out forwards}
+.fly b{display:block;font-size:46px;filter:drop-shadow(0 4px 8px #0008)}.fly span{font:800 12px Nunito,sans-serif;background:#000a;border-radius:10px;padding:2px 8px}
+@keyframes fly{0%{transform:translateY(0) scale(.3);opacity:0}15%{transform:translateY(-40px) scale(1.3);opacity:1}100%{transform:translateY(-55vh) translateX(var(--dx)) rotate(var(--r)) scale(1);opacity:0}}
+body,button,input,h1,h2,h3,.letter,.av,.codebox b,.fly span{font-family:'Rubik','Montserrat',system-ui,sans-serif!important}
+h1,h2,h3,.letter{font-weight:800;letter-spacing:-.01em}
+.vb{display:flex;gap:6px;flex:none}.vb button{width:auto;margin:0;padding:8px 16px;font-size:18px}
+.yes.on{background:#12a672;border-color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{width:auto;margin:0;padding:9px 12px;font-size:14px}.chip.on{background:var(--vio);border-color:#fff}
+.up{display:block;text-align:center;margin:8px 0 0;padding:12px;border:2px dashed var(--sky);border-radius:16px;font-weight:700;color:var(--sky)}
+textarea{width:100%;border-radius:16px;padding:14px;background:var(--card);color:#fff;border:2px solid var(--line);font:inherit;margin:5px 0}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat .card{margin:0}.stat h2{margin:4px 0 0}
+.bars{display:flex;gap:8px;align-items:flex-end}.bar{flex:1;text-align:center}.bar i{display:block;background:var(--mint);border-radius:6px}.bar small{display:block;font-size:11px;color:#b9bdf0}
+.top2{display:flex;gap:10px;align-items:center;margin-bottom:14px}.exit.sm{padding:10px 14px;flex:none}
+.pill{background:var(--card);border-radius:16px;padding:10px 16px;font-weight:800}.pill.tm{margin-left:auto;color:var(--mint)}.pill.hot{color:#ff5d7a;animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+.lcard{border:3px solid #8a6a3a;border-radius:30px;background:var(--card);text-align:center;padding:12px;margin:4px 0 16px}.lcard small{color:#b9bdf0;letter-spacing:.2em;font-weight:800}
+.lcard small:last-child{letter-spacing:0;font-weight:500;display:block;color:#fff}.lt{font:800 84px Rubik,sans-serif;color:var(--sun);line-height:1.15}
+.crow{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:22px;padding:12px 16px;margin:12px 0}.crow>div{flex:1}.crow .ce{font-size:32px}
+.crow small{color:#b9bdf0;font-weight:700}.crow input{border:0;background:transparent;padding:2px 0;margin:0;font-size:20px;font-weight:800;box-shadow:none;border-radius:0}
+.crow.bad{animation:shk .4s;box-shadow:0 0 0 2px #ff5d7a inset}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.stop{position:fixed;left:16px;right:16px;max-width:408px;margin:0 auto;width:auto;bottom:calc(16px + env(safe-area-inset-bottom));height:64px;font-size:22px;letter-spacing:.12em;background:#e05a5a;border-color:#e05a5a;z-index:6}
+.cc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:22px}
+.sbg{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}
+.sheet{width:100%;max-width:460px;margin:auto;background:#201b4a;border-radius:28px 28px 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .3s}
+@keyframes up{from{transform:translateY(100%)}}.grab{width:46px;height:5px;border-radius:3px;background:#6a63a8;margin:0 auto 14px}
+.chips2{display:flex;gap:8px}.chips2 .chip{padding:10px 16px}.sheet .row{margin:14px 0}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cat{margin:0;padding:12px;text-align:left;font-size:15px}.cat.on{background:var(--sun);color:#101338;border-color:var(--sun)}
+.sw{position:relative;width:54px;height:30px;flex:none}.sw input{opacity:0;position:absolute;width:0;height:0;padding:0;border:0;margin:0}
+.sw i{position:absolute;inset:0;background:#343b85;border-radius:15px;transition:.2s}.sw i::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--sun)}.sw input:checked+i::after{transform:translateX(24px);background:#101338}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:#ffd23f;box-shadow:none;margin:0}
+.react{gap:0}.react button{font-size:24px;padding:6px 7px}
+.fx{position:fixed;bottom:110px;z-index:9;text-align:center;pointer-events:none;width:130px;margin-left:-65px}
+.fx b{display:block;font-size:58px;filter:drop-shadow(0 6px 10px #0008)}
+.fx .cap{display:block;font:800 17px Rubik,sans-serif;color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000;letter-spacing:.04em;margin-top:2px;animation:capin 2.2s both}
+.fx small{display:block;font:700 11px Rubik,sans-serif;background:#000a;border-radius:8px;padding:1px 7px;margin:4px auto 0;width:max-content}
+.fx u{position:absolute;left:50%;top:24px;text-decoration:none;font-size:22px;animation:burst 1.5s ease-out forwards}
+@keyframes capin{0%{opacity:0;transform:scale(.3)}15%{opacity:1;transform:scale(1.25)}28%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}}
+.a-shake b{animation:a1 2.2s ease-out forwards}@keyframes a1{0%{transform:translateY(0) scale(.4)}15%{transform:translateY(-30px) scale(1.4) rotate(-15deg)}30%{transform:translateY(-60px) scale(1.3) rotate(15deg)}45%{transform:translateY(-90px) rotate(-15deg)}60%{transform:translateY(-120px) rotate(15deg)}100%{transform:translateY(-260px);opacity:0}}
+.a-spin b{animation:a2 2.2s ease-in forwards}@keyframes a2{0%{transform:scale(.3)}30%{transform:translateY(-120px) scale(1.5) rotate(360deg)}100%{transform:translateY(60px) scale(.6) rotate(1080deg);opacity:0}}
+.a-flame b{animation:a3 2.2s ease-out forwards}@keyframes a3{0%{transform:scale(.5)}20%{transform:translateY(-60px) scale(1.5)}35%{transform:translateY(-90px) scale(1.2)}50%{transform:translateY(-130px) scale(1.6)}100%{transform:translateY(-300px) scale(.8);opacity:0}}
+.a-swing b{transform-origin:50% 100%;animation:a4 2.2s ease-in-out forwards}@keyframes a4{0%{transform:scale(.3)}15%{transform:scale(1.4) rotate(-30deg)}35%{transform:scale(1.4) rotate(30deg)}55%{transform:scale(1.4) rotate(-30deg)}75%{transform:scale(1.4) rotate(30deg)}100%{transform:scale(1) translateY(-80px);opacity:0}}
+.a-moai b{animation:a5 2.4s ease-out forwards}@keyframes a5{0%{transform:scale(.2);opacity:0}25%{opacity:1}70%{transform:scale(3.2)}100%{transform:scale(3.8);opacity:0}}
+.a-cry b{animation:a6 2.2s ease-out forwards}@keyframes a6{0%{transform:scale(.4)}20%{transform:translateY(-70px) scale(1.4)}30%,50%,70%{transform:translateY(-70px) scale(1.4) translateX(-6px)}40%,60%{transform:translateY(-70px) scale(1.4) translateX(6px)}100%{transform:translateY(-70px) scale(1.4);opacity:0}}
+.a-boom b{animation:a7 2.2s ease-out forwards}@keyframes a7{0%{transform:scale(.3)}40%{transform:scale(2.6)}50%{transform:scale(2.9);filter:brightness(2)}100%{transform:scale(.2);opacity:0}}
+.a-clap b{animation:a8 2.2s ease-out forwards}@keyframes a8{0%{transform:scale(.4)}12%,36%,60%{transform:scale(1.8)}24%,48%,72%{transform:scale(1.3)}100%{transform:translateY(-200px) scale(1.3);opacity:0}}
+.player.sp .av{box-shadow:0 0 0 3px var(--mint),0 0 16px var(--mint)}
+#vbar{position:fixed;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:70vw}
+#vspk{font-size:12px;font-weight:700;background:#000b;border-radius:10px;padding:3px 9px;color:var(--mint)}#vspk:empty{display:none}
+.vrow{display:flex;gap:6px;align-items:center}.vrow button{width:auto;margin:0}
+.vb1{width:54px!important;height:54px;border-radius:50%!important;padding:0!important;font-size:24px;background:#2a2f7a}.vb1.live{background:#12a672;border-color:#fff;animation:pulse 1s infinite alternate}.vb1.mute{background:#c93a58;border-color:#fff}
+.vb2{padding:6px 10px!important;border-radius:12px!important;font-size:14px}.vn{background:#000b;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:700}
+</style></head><body><div id="app">…</div><script>
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+const D={kk:{create:'Бөлме ашу',join:'Кіру',code:'Бөлме коды',top:'Рейтинг кестесі',classic:'Классикалық',friends:'Достармен',fast:'Жылдам',rating:'Рейтинг',team:'Командалық',invite:'Достарды шақыру',start:'Ойынды бастау',wait:'Жүргізушіні күтеміз',switch:'Команданы ауыстыру',done:'Дайын',vote:'Сөз дұрыс па? ✓ / ✗',next:'Келесі',over:'Ойын бітті',pts:'ұпай',bonus:'бонус',home:'Басты бет',day:'Күн',week:'Апта',month:'Ай',empty:'Әзірге нәтиже жоқ',noroom:'Бөлме табылмады. Кодты тексер.',full:'Бөлме толы',big:'Файл 8 МБ-тан үлкен',banned:'Сенің қолжетімділігің шектелген',started:'Ойын басталып кеткен',kicked:'Сені бұл бөлмеден шығарған',badfile:'Тек аудио файл жүктей аласың',few:'Кемінде 2 ойыншы керек',teams:'Екі командада да ойыншы болсын',auth:'Telegram арқылы аш',cats:['Адам есімі','Жануар','Қала','Зат','Киім','Машина','Бренд','Мамандық']},
+ru:{create:'Создать комнату',join:'Войти',code:'Код комнаты',top:'Таблица рейтинга',classic:'Классический',friends:'С друзьями',fast:'Быстрый',rating:'Рейтинг',team:'Командный',invite:'Пригласить друзей',start:'Начать игру',wait:'Ждём ведущего',switch:'Сменить команду',done:'Готово',vote:'Отметь ❌ неверные ответы',next:'Дальше',over:'Игра окончена',pts:'очков',bonus:'бонус',home:'На главную',day:'День',week:'Неделя',month:'Месяц',empty:'Пока нет результатов',noroom:'Комната не найдена. Проверь код.',full:'Комната заполнена',few:'Нужно минимум 2 игрока',teams:'В обеих командах нужны игроки',auth:'Открой через Telegram',cats:['Имя человека','Животное','Город','Вещь','Одежда','Машина','Бренд','Профессия']}};
+let lang='kk',S=null,key='',end=0,draft=Array(8).fill(''),user;
+const $=q=>document.querySelector(q),app=$('#app'),t=k=>D[lang][k];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const btn=(label,act,cls='')=>`<button class="${cls}" onclick="${act}">${label}</button>`;
+const io_=io(),emit=(e,d)=>io_.emit(e,d);
+let guest=sessionStorage.g||(sessionStorage.g=Math.random().toString(36).slice(2));
+io_.on('connect',()=>{
+  io_.emit('auth',{initData:tg?.initData,guest,name:'Қонақ '+guest.slice(0,3)},u=>{
+    if(!u||u.banned)return app.textContent=u&&u.banned?t('banned'):t('auth');
+    user=u;const code=S?.code||tg?.initDataUnsafe?.start_param;
+    code?emit('join',{code}):home();
+  });
+});
+const MI={classic:['🎯','5 раунд, 90 секунд','var(--sun)'],friends:['🤝','Раунд санын өзің таңдайсың','var(--mint)'],fast:['⚡','3 раунд, 40 секунд','var(--sky)'],rating:['🏆','Ұпай рейтингке түседі','var(--pink)'],team:['⚔️','Екі команда жарысады','#b9a6ff']};
+let pubT=null;
+function loadPubs(){io_.emit('rooms',{},list=>{const el=$('#pubs');if(!el){clearInterval(pubT);return}
+  el.innerHTML=(list||[]).length?list.map(x=>`<div class="card row"><span><b>${MI[x.mode][0]} ${t(x.mode)}</b> · ${x.n}/20 ${x.auto?'⏳':''}<br><small>👑 ${esc(x.host)} · ${x.total} раунд · ${x.time?x.time+'с':'∞'}<br>${x.cats.map(k=>CM[k][1]).join(' ')}</small></span><button class="no go" onclick="emit('join',{code:'${x.code}'})">Кіру</button></div>`).join(''):'<p class="hint">Қазір ашық бөлме жоқ. «Жылдам ойынды» бас, ол сені бөлмеге қосады немесе жаңасын ашады.</p>'})}
+function home(){S=null;key='';clearInterval(admT);syncMusic();voiceLeave();app.innerHTML=`<h1>Adam Zat</h1><p class="sub">Бір әріп, сегіз сөз. Кім жылдам?</p>`+btn('⚡ Жылдам ойын (кез келген адаммен)',"emit('quick')",'go')+`<h3>🌍 Ашық бөлмелер</h3><div id="pubs"><p class="hint">…</p></div><h3>Өз бөлмеңді жаса</h3><div class="grid">`+
+  Object.keys(MI).map(m=>`<button class="mode" style="background:${MI[m][2]}" onclick="openSheet('${m}')"><i>${MI[m][0]}</i>${t(m)}<small>${MI[m][1]}</small></button>`).join('')+
+  `</div><input id="code" maxlength="4" placeholder="${t('code')}">`+btn(t('join'),"emit('join',{code:$('#code').value})",'go')+btn('🏆 '+t('top'),"top_('day')")+(user&&user.admin?btn('🛠 Админ панель','admin()'):'');loadPubs();clearInterval(pubT);pubT=setInterval(loadPubs,4000)}
+function top_(p){io_.emit('top',{period:p},l=>app.innerHTML=`<h2>${t('top')}</h2><div class="row">${['day','week','month'].map(x=>btn(t(x),`top_('${x}')`,x===p?'go':'')).join('')}</div>`+
+  (l.map((x,i)=>`<div class="card row"><span>${i+1}. ${esc(x.name)}</span><b>${x.pts}</b></div>`).join('')||`<p>${t('empty')}</p>`)+btn(t('home'),'home()'))}
+function invite(){const url=S.link||location.origin;tg?.initData?tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent('Adam Zat: '+S.code)):navigator.clipboard.writeText(S.code)}
+function setAns(i,v){draft[i]=v;emit('answers',{a:draft})}
+function submit(){emit('answers',{a:draft,done:true})}
+const total=p=>p.score+p.bonus;
+function board(){
+  const ps=[...S.players].sort((a,b)=>total(b)-total(a));
+  const teams=S.mode==='team'?[0,1].map(n=>`<h3>${n?'🔵':'🔴'} ${ps.filter(p=>p.team===n).reduce((s,p)=>s+total(p),0)}</h3>`).join(''):'';
+  return teams+ps.map((p,i)=>`<div class="card row"><span>${i+1}. ${S.mode==='team'?(p.team?'🔵':'🔴'):''} ${esc(p.name)}</span><span><b>${p.score}</b> ${t('pts')} + ${p.bonus} ${t('bonus')}</span></div>`).join('');
+}
+const COL=['#ff4f8b','#ffd23f','#2ee6a8','#4cc9ff','#8b6cff','#ff9f43'];
+const av=p=>`<span class="av" style="background:${COL[[...p.id].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length]}">${esc([...p.name][0]||'?').toUpperCase()}</span>`;
+function leave(){const go=()=>{emit('leave');S=null;key='';home()};
+  if(S.phase==='lobby')return go();
+  tg?.showConfirm?tg.showConfirm('Ойыннан шығасың ба?',ok=>ok&&go()):(confirm('Ойыннан шығасың ба?')&&go())}
+function copyCode(){navigator.clipboard?.writeText(S.code);tg?.HapticFeedback?.notificationOccurred('success')}
+function render(){
+  const me=S.players.find(p=>p.id===S.you),host=S.host===S.you,name=id=>esc(S.players.find(p=>p.id===id)?.name||'');
+  const next=l=>host?btn(l,"emit('start')",'go'):`<p class="hint">👑 ${name(S.host)}…<span class="dots"></span></p>`;
+  let h=S.phase==='play'?`<div class="top2"><button class="exit sm" onclick="leave()">✕</button><span class="pill">Раунд ${S.round}/${S.total}</span><span class="pill tm">⏱ <span id="clock"></span></span></div>`:`<div class="top"><button class="exit" onclick="leave()">✕ Шығу</button><span class="rm">${t(S.mode)}</span><span>${S.round}/${S.total} <span id="clock"></span></span></div>`;
+  if(S.phase==='lobby'){
+    h+=`<div class="codebox" onclick="copyCode()"><small>Бөлме коды</small><b>${S.code}</b><small>Басып көшіріп ал</small></div><p class="hint">${S.pub?'🌍 Ашық бөлме: кез келген адам кіре алады':'🔒 Жабық бөлме: тек кодпен'}</p>${S.auto?`<div class="card" style="text-align:center">⏳ Ойын <b id="auto">${Math.ceil(S.auto/1000)}</b>с кейін өзі басталады</div>`:''}<h3>Ойыншылар · ${S.players.length}/20</h3>`+
+      S.players.map(p=>`<div class="player" data-pid="${p.id}">${av(p)}<span class="pn">${esc(p.name)}${S.voice.includes(p.id)?' 🎙':''}${p.id===S.you?' <em>(сен)</em>':''}</span>${S.mode==='team'?`<span>${p.team?'🔵':'🔴'}</span>`:''}${p.id===S.host?'<span class="crown">👑 Ойын иесі</span>':''}${host&&p.id!==S.you?`<button class="no" onclick="emit('kick',{id:'${p.id}'})">✕</button>`:''}</div>`).join('');
+    h+=`<div class="card"><small>🎯 ${S.total} раунд · ⏱ ${S.time?S.time+'с':'таймерсіз'} · ${S.cats.length} санат</small><div class="cc">${S.cats.map(k=>`<span title="${CM[k][2]}">${CM[k][1]}</span>`).join('')}</div></div>`;
+    if(S.mode==='team')h+=btn('🔁 '+t('switch'),"emit('team')");
+    const mu=S.music,pick=host||mu.allow;
+    h+=`<h3>🎵 Музыка</h3><div class="card">`+(pick?`<div class="chips">${TRACKS.map((T,i)=>`<button class="chip ${mu.track===i?'on':''}" onclick="emit('music',{t:${i}})">${T.n}</button>`).join('')}${mu.id?`<button class="chip ${mu.track===100?'on':''}" onclick="emit('music',{t:100})">📁 ${esc(mu.name)}</button>`:''}<button class="chip ${mu.track<0?'on':''}" onclick="emit('music',{t:-1})">🔇 Өшіру</button></div><label class="up">📁 Өз әніңді жүктеу (аудио, ≤8 МБ)<input type="file" accept="audio/*" hidden onchange="upload(this)"></label>`:`<p class="hint" style="margin:0">${mu.track<0?'Музыка өшірулі':'Ойнап тұр: '+trackName(mu)}. Таңдауды ойын иесі жасайды.</p>`)+(host?`<button onclick="emit('musicperm')">${mu.allow?'✅':'⬜'} Достар да музыка таңдай алады</button>`:'')+`<button onclick="toggleSound()">${Mu.on?'🔊 Дыбыс қосулы':'🔇 Менде дыбыс өшірулі'}</button></div>`;
+    h+=btn('📨 Достарды шақыру','invite()');
+    h+=host?(S.players.length<2?'<p class="hint">Бастау үшін кемінде 2 ойыншы керек</p>':'')+btn('🚀 Ойынды бастау',"emit('start')",'go'+(S.players.length<2?' off':'')):`<p class="hint">👑 ${name(S.host)} бастағанша күтеміз<span class="dots"></span></p>`;
+  }
+  if(S.phase==='play')h+=`<div class="lcard"><small>ӘРІП</small><div class="lt">${S.letter}</div><small>Барлық сөздер осы әріптен басталады</small></div>`+(me.done?`<p class="hint">${t('wait')}… ${S.players.filter(p=>p.done).length}/${S.players.length}</p>`:
+    S.cats.map((k,i)=>`<div class="crow"><span class="ce">${CM[k][1]}</span><div><small>${CM[k][2]}</small><input placeholder="${S.letter}…" maxlength="30" autocomplete="off" value="${esc(draft[i])}" oninput="setAns(${i},this.value)"></div></div>`).join('')+`<div style="height:90px"></div><button class="stop" onclick="stopRound()">■ СТОП</button>`);
+  if(S.phase==='vote'){h+=`<h2>${S.letter}: ${t('vote')}</h2>`+S.cats.map((k,i)=>{const c=CM[k][1]+' '+CM[k][2];
+    const rows=S.answers.filter(x=>x.a[i]);if(!rows.length)return'';
+    return `<h3>${c}</h3>`+rows.map(x=>{
+      const k=x.k[i],v=x.v[i],my=n=>v[n].includes(S.you);
+      const verdict=k===1?'<span class="plus">✅ сөздікте</span>':k===2?'<span class="hint">✗ әріп сәйкес емес</span>':x.id===S.you?'<span class="hint">достарың шешеді</span>':
+        `<span class="vb">${btn('✓ '+v[0].length,`emit('vote',{id:'${x.id}',i:${i},v:'y'})`,'yes '+(my(0)?'on':''))}${btn('✗ '+v[1].length,`emit('vote',{id:'${x.id}',i:${i},v:'n'})`,'no '+(my(1)?'on':''))}</span>`;
+      return `<div class="card row"><span>${name(x.id)}: <b>${esc(x.a[i])}</b></span>${verdict}</div>`}).join('')}).join('')+
+    (me.done?`<p class="hint">${t('wait')}</p>`:btn(t('done'),"emit('ready')",'go'))}
+  if(S.phase==='result')h+=S.answers.filter(x=>x.pts).map(x=>`<div class="card"><h2>${name(x.id)}</h2>`+x.a.map((v,i)=>`<div class="row"><span>${CM[S.cats[i]][1]} ${CM[S.cats[i]][2]}: <b>${esc(v)||'—'}</b> ${v?(x.pts.base[i]?'✓':'✗'):''}</span><span class="plus">+${x.pts.base[i]}</span></div>`).join('')+`<div class="row"><span>${t('bonus')}</span><span class="plus">+${x.pts.all+x.pts.fast+x.pts.streak}</span></div></div>`).join('')+board()+next(t('next'));
+  if(S.phase==='end')h+=`<h1>🏆 ${t('over')}</h1>`+board()+next(t('start'));
+  if(S.phase!=='play')h+=`<div style="height:90px"></div><div class="react">${RX.map(r=>`<button onclick="emit('react',{e:'${r[0]}'})">${r[0]}</button>`).join('')}</div>`;
+  app.innerHTML=h;tick();
+}
+io_.on('state',s=>{
+  if(s.phase==='play'&&(S?.round!==s.round||S?.phase!=='play'))draft=[...(s.mine||Array(s.cats.length).fill(''))];
+  S=s;S.rcv=Date.now();closeSheet();drawVoice();lang=s.lang;end=Date.now()+s.left;syncMusic();
+  const me=s.players.find(p=>p.id===s.you);
+  const k=s.phase==='play'?['play',s.round,me.done,me.done&&s.players.filter(p=>p.done).length].join():JSON.stringify({...s,left:0,now:0,rcv:0,auto:0});
+  if(k!==key){key=k;const y=window.lastPhase===s.phase?scrollY:0;window.lastPhase=s.phase;render();scrollTo(0,y)}
+});
+io_.on('err',e=>{tg?.initData?tg.showAlert(t(e)):alert(t(e));if(!S)home()});
+io_.on('react',d=>{const r=RX.find(x=>x[0]===d.e)||RX[0];tg?.HapticFeedback?.impactOccurred('medium');
+  const x=document.createElement('div');x.className='fx a-'+r[2];x.style.left=(22+Math.random()*56)+'%';
+  x.innerHTML=`<b>${r[0]}</b><span class="cap">${r[1]}</span><small>${esc(d.n||'')}</small>`+(r[3].length?Array.from({length:8},(_,i)=>`<u style="--x:${Math.round(Math.cos(i*.785)*110)}px;--y:${Math.round(Math.sin(i*.785)*110-30)}px">${r[3][i%r[3].length]}</u>`).join(''):'');
+  document.body.append(x);setTimeout(()=>x.remove(),2500);
+  if(r[2]==='moai')setTimeout(()=>{try{document.body.animate([{transform:'translateX(-7px)'},{transform:'translateX(7px)'}],{duration:60,iterations:8})}catch(e){}},900)});
+function tick(){const a=$('#auto');if(a&&S&&S.auto)a.textContent=Math.max(0,Math.ceil((S.auto-(Date.now()-S.rcv))/1000));const c=$('#clock');if(c&&S&&(S.phase==='play'||S.phase==='vote')){const n=Math.max(0,Math.ceil((end-Date.now())/1000));c.textContent=(S.phase==='play'&&!S.time)?'∞':n+'с';c.parentElement.classList.toggle('hot',!!(S.time||S.phase==='vote')&&n<=10)}}
+setInterval(tick,500);
+
+const TRACKS=[
+{n:'🪕 Домбыра',wave:'triangle',root:62,vol:.3,len:.5,step:170,seq:[0,null,5,0,7,null,5,3,0,null,3,5,7,10,7,5],bass:[0,0,-5,-5]},
+{n:'🌊 Чилл',wave:'sine',root:60,vol:.3,len:1.2,step:420,seq:[0,null,null,4,null,7,null,null,9,null,7,null,4,null,2,null],bass:[0,-3,-5,-3]},
+{n:'🕹 Аркада',wave:'square',root:72,vol:.06,len:.12,step:120,seq:[0,4,7,12,7,4,0,4,2,5,9,14,9,5,2,5],bass:[0,0,2,2]},
+{n:'🌆 Неон',wave:'sawtooth',root:57,vol:.09,len:.25,step:150,seq:[0,3,7,10,12,10,7,3,-2,1,5,8,10,8,5,1],bass:[0,0,-2,-2]},
+{n:'🌙 Тыныш',wave:'sine',root:55,vol:.25,len:2.4,step:900,seq:[0,null,7,null,4,null,9,null],bass:[0,-5]}];
+const Mu={ctx:null,id:null,i:0,tr:-1,on:true,
+  start(t){this.stop();const T=TRACKS[t];this.tr=t;this.i=0;
+    const tick=()=>{const m=T.seq[this.i%T.seq.length];if(m!=null)this.note(T,m,T.len);
+      if(this.i%4===0)this.note(T,T.bass[(this.i/4|0)%T.bass.length]-12,T.len*1.5);this.i++};
+    tick();this.id=setInterval(tick,T.step)},
+  stop(){clearInterval(this.id);this.id=null;this.tr=-1},
+  note(T,m,d){try{const c=this.ctx,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=T.wave;o.frequency.value=440*2**((T.root+m-69)/12);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(T.vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}};
+const A=new Audio();A.loop=true;A.preload='auto';let aKey='';
+const trackName=m=>m.track===100?'📁 '+m.name:TRACKS[m.track].n;
+function upload(el){const f=el.files[0];el.value='';if(!f)return;
+  if(f.size>8e6){tg?.showAlert?tg.showAlert(t('big')):alert(t('big'));return}
+  const r=new FileReader();r.onload=()=>emit('upload',{name:f.name,mime:f.type||'audio/mpeg',buf:r.result});r.readAsArrayBuffer(f)}
+function syncMusic(){
+  const m=S&&S.phase==='lobby'?S.music:null,tr=m?m.track:-1;
+  if(tr!==100||!Mu.on)A.pause();
+  else if(m.id){const k=m.id+m.at;
+    if(aKey!==k){aKey=k;A.src=`/m/${S.code}/${m.id}`;A.onloadedmetadata=()=>{const d=A.duration,el=(S.now-m.at+Date.now()-S.rcv)/1000;A.currentTime=isFinite(d)&&d>0?el%d:0;A.play().catch(()=>{})};A.load()}
+    else if(A.paused)A.play().catch(()=>{})}
+  if(!Mu.ctx||!Mu.on||tr<0||tr===100)return Mu.stop();
+  if(Mu.tr!==tr||!Mu.id)Mu.start(tr)}
+function toggleSound(){Mu.on=!Mu.on;syncMusic();render()}
+addEventListener('pointerdown',()=>{if(!Mu.ctx)Mu.ctx=new(window.AudioContext||window.webkitAudioContext)();Mu.ctx.resume();syncMusic()});
+document.addEventListener('visibilitychange',()=>document.hidden?Mu.stop():syncMusic());
+
+io_.on('closed',why=>{S=null;key='';syncMusic();home();msg(why==='kick'?'Сені бөлмеден шығарды':'Бөлмені админ жапты')});
+let admT=null;
+const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/6e4));return m<1?'қазір':m<60?m+' мин':m<1440?Math.round(m/60)+' сағ':Math.round(m/1440)+' күн'};
+const PH={lobby:'лобби',play:'жауап жазуда',vote:'дауыс беруде',result:'нәтиже',end:'аяқталды'};
+function msg(x){tg?.showAlert?tg.showAlert(x):alert(x)}
+function sure(q,go){tg?.showConfirm?tg.showConfirm(q,o=>o&&go()):(confirm(q)&&go())}
+function admin(){S=null;key='';syncMusic();clearInterval(admT);
+  app.innerHTML=`<div class="top"><button class="exit" onclick="home()">← Артқа</button><b>🛠 Админ</b></div><div id="ab">…</div><h3>📢 Хабар жіберу</h3><textarea id="bc" rows="3" maxlength="1000" placeholder="Ботқа кірген барлық адамға хабар"></textarea>`+btn('Жіберу','admSend()','go');
+  const load=()=>{if(!$('#ab'))return clearInterval(admT);io_.emit('adm:stats',{},admDraw)};load();admT=setInterval(load,5000)}
+function admDraw(d){const el=$('#ab');if(!el||!d)return;const mx=Math.max(1,...d.days.map(x=>x.n)),c=(l,v)=>`<div class="card"><small>${l}</small><h2>${v}</h2></div>`;
+  el.innerHTML=`<div class="stat">${c('🟢 Онлайн',d.online)}${c('🎮 Бөлме',d.rooms.length)}${c('👥 Барлығы',d.total)}${c('📅 Бүгін',d.today)}${c('🆕 Бүгін жаңа',d.newToday)}${c('🗓 Апта',d.week)}</div>
+  <div class="card"><small>🕹 Ойын: ${d.games} · раунд: ${d.rounds} · бөлме: ${d.roomsTotal} · ботты бастаған: ${d.bot}</small></div>
+  <h3>7 күндегі белсенділік</h3><div class="bars">${d.days.map(x=>`<div class="bar"><small>${x.n}</small><i style="height:${Math.max(4,x.n/mx*70)}px"></i><small>${x.d}</small></div>`).join('')}</div>
+  <h3>🔴 Қазір ойнап жатыр</h3>${d.rooms.length?d.rooms.map(x=>`<div class="card"><div class="row"><b>${x.code} · ${t(x.mode)}</b><button class="no" onclick="admClose('${x.code}')">✕ Жабу</button></div><small>${PH[x.phase]||x.phase} · раунд ${x.round}/${x.total}</small><br>${x.players.map(p=>(p.on?'🟢 ':'⚪ ')+esc(p.name)).join(', ')}</div>`).join(''):'<p class="hint">Қазір бөлме жоқ</p>'}
+  <h3>👤 Соңғы қолданушылар</h3>${d.recent.map(u=>`<div class="card row"><span><b>${esc(u.name||'?')}</b> ${u.un?'@'+esc(u.un):''}<br><small>${ago(u.last)} бұрын · ойын: ${u.games}${u.bot?' · 🤖':''}</small></span><button class="no" onclick="admBan('${u.id}')">🚫</button></div>`).join('')}
+  ${d.top.length?'<h3>🏅 Көп ойнағандар</h3>'+d.top.map((u,i)=>`<div class="card row"><span>${i+1}. ${esc(u.name||'?')}</span><b>${u.games}</b></div>`).join(''):''}
+  ${d.banned.length?'<h3>🚫 Бұғатталғандар</h3>'+d.banned.map(b=>`<div class="card row"><span>${esc(b.name)}</span><button class="no" onclick="admUnban('${b.id}')">Ашу</button></div>`).join(''):''}`}
+const admDo=(ev,p)=>io_.emit(ev,p,()=>io_.emit('adm:stats',{},admDraw));
+function admClose(c){sure('Бөлмені жабасың ба?',()=>admDo('adm:close',{code:c}))}
+function admBan(id){sure('Бұл адамды бұғаттайсың ба?',()=>admDo('adm:ban',{id}))}
+function admUnban(id){admDo('adm:unban',{id})}
+function admSend(){const text=$('#bc').value.trim();if(!text)return;sure('Барлық қолданушыға жібересің бе?',()=>io_.emit('adm:broadcast',{text},d=>{msg('Жіберілді: '+((d&&d.n)||0));$('#bc').value=''}))}
+
+const CAT=[['name','👤','Есім'],['animal','🐾','Жануар'],['city','🏙️','Қала'],['country','🌍','Ел'],['plant','🌿','Өсімдік'],['food','🍽️','Тағам'],['brand','🏷️','Бренд'],['movie','🎬','Фильм'],['job','💼','Мамандық'],['thing','📦','Зат'],['cloth','👕','Киім'],['car','🚗','Машина']];
+const CM=Object.fromEntries(CAT.map(c=>[c[0],c])),DEFC=['name','animal','city','thing','cloth','car','brand','job'];
+const RX=[['😂','КРИНЖ','shake',[]],['💀','ӨЛДІМ','spin',['💀']],['🔥','ЖАНЫП КЕТТІ','flame',['🔥','✨']],['🤡','ЦИРК','swing',['🎪']],['🗿','...','moai',[]],['😭','ЖЫЛАЙМЫН','cry',['💧']],['🤯','БАС ЖАРЫЛДЫ','boom',['💥','✨','🧠']],['👏','МОЛОДЕЦ','clap',['✨']]];
+const MDEF={classic:[5,90],friends:[5,120],fast:[3,40],rating:[5,75],team:[5,90]};
+let cfg=null;
+function openSheet(m){cfg={m,rounds:MDEF[m][0],timer:true,time:MDEF[m][1],cats:[...DEFC],pub:m!=='friends'};drawSheet()}
+function closeSheet(){const e=$('#sh');if(e)e.remove();cfg=null}
+function drawSheet(){let el=$('#sh');if(!el){el=document.createElement('div');el.id='sh';document.body.append(el)}
+  const m=cfg.m,fx=m==='fast'||m==='rating',fc=m==='rating';
+  el.innerHTML=`<div class="sbg" onclick="closeSheet()"><div class="sheet" onclick="event.stopPropagation()"><div class="grab"></div><h2>${MI[m][0]} ${t(m)}</h2><div class="row"><b>🌍 Ашық бөлме</b><label class="sw"><input type="checkbox" ${cfg.pub?'checked':''} onchange="cfg.pub=this.checked;drawSheet()"><i></i></label></div><p class="hint" style="margin:0;text-align:left">${cfg.pub?'Кез келген адам тізімнен кіре алады':'Тек код білетіндер кіреді'}</p>`+
+  (fx?`<p class="hint">${MI[m][1]}</p>`:`<div class="row"><b>Раундтар: ${cfg.rounds}</b><span class="chips2">${[3,5,7,10].map(n=>`<button class="chip ${cfg.rounds===n?'on':''}" onclick="cfg.rounds=${n};drawSheet()">${n}</button>`).join('')}</span></div>
+  <div class="row"><b>Таймер</b><label class="sw"><input type="checkbox" ${cfg.timer?'checked':''} onchange="cfg.timer=this.checked;drawSheet()"><i></i></label></div>`+
+  (cfg.timer?`<div class="row"><b style="min-width:48px">${cfg.time}с</b><input type="range" min="20" max="180" step="10" value="${cfg.time}" oninput="cfg.time=+this.value;this.previousElementSibling.textContent=this.value+'с'"></div>`:''))+
+  (fc?'':`<h3>Санаттар · ${cfg.cats.length}</h3><div class="cgrid">${CAT.map(c=>`<button class="cat ${cfg.cats.includes(c[0])?'on':''}" onclick="togCat('${c[0]}')">${c[1]} ${c[2]}</button>`).join('')}</div>`)+
+  btn('🚀 Бөлмені ашу','createRoom()','go')+`</div></div>`}
+function togCat(k){const a=cfg.cats;if(a.includes(k)){if(a.length>2)a.splice(a.indexOf(k),1)}else a.push(k);drawSheet()}
+function createRoom(){const c=cfg;closeSheet();emit('create',{mode:c.m,lang:'kk',rounds:c.rounds,time:c.timer?c.time:0,cats:c.cats,pub:c.pub})}
+function stopRound(){
+  if(draft.some(a=>!a.trim())){tg?.HapticFeedback?.notificationOccurred('error');
+    document.querySelectorAll('.crow').forEach((el,i)=>{if(!draft[i].trim()){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),500)}});return}
+  tg?.HapticFeedback?.notificationOccurred('success');submit()}
+
+// ===== Дауыстық чат (WebRTC, ең көбі 8 адам) =====
+const V={on:false,muted:false,stream:null,pcs:{},audios:{},q:{},an:{},ice:null,ctx:null};
+function drawVoice(){let el=$('#vbar');if(!S){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='vbar';document.body.append(el)}
+  const n=S.voice.length;
+  el.innerHTML=`<div id="vspk"></div><div class="vrow">${n?`<span class="vn">🔊 ${n}</span>`:''}`+(V.on?`<button class="vb1 ${V.muted?'mute':'live'}" onclick="voiceMute()">${V.muted?'🔇':'🎙️'}</button><button class="vb2" onclick="voiceLeave()">✕</button>`:`<button class="vb1" onclick="voiceJoin()">🎤</button>`)+`</div>`}
+function watch(id,stream){try{V.ctx=V.ctx||new(window.AudioContext||window.webkitAudioContext)();V.ctx.resume();
+  const an=V.ctx.createAnalyser();an.fftSize=256;V.ctx.createMediaStreamSource(stream).connect(an);V.an[id]=an}catch(e){}}
+function mkPc(id){const pc=new RTCPeerConnection({iceServers:V.ice});
+  V.stream.getTracks().forEach(t=>pc.addTrack(t,V.stream));
+  pc.onicecandidate=e=>{if(e.candidate)io_.emit('v:sig',{to:id,d:{c:e.candidate}})};
+  pc.ontrack=e=>{let a=V.audios[id];if(!a){a=new Audio();a.autoplay=true;V.audios[id]=a}a.srcObject=e.streams[0];a.play().catch(()=>{});watch(id,e.streams[0])};
+  V.pcs[id]=pc;V.q[id]=[];return pc}
+async function callPeer(id){const pc=mkPc(id);await pc.setLocalDescription(await pc.createOffer());io_.emit('v:sig',{to:id,d:{s:pc.localDescription}})}
+async function voiceJoin(){
+  if(V.on)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection)return msg('Бұл құрылғыда дауыстық чат қолдау таппайды');
+  try{V.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){return msg('Микрофонға рұқсат берілмеді. Telegram баптауларынан микрофонға рұқсат бер.')}
+  try{V.ice=V.ice||await fetch('/ice').then(r=>r.json())}catch(e){V.ice=[{urls:'stun:stun.l.google.com:19302'}]}
+  io_.emit('v:join',{},res=>{
+    if(!res||!res.ok){V.stream.getTracks().forEach(t=>t.stop());V.stream=null;return msg(res&&res.err==='full'?'Дауыстық чат толы (ең көбі 8 адам)':'Қосыла алмады')}
+    V.on=true;V.muted=false;if(S)watch(S.you,V.stream);
+    res.peers.forEach(id=>callPeer(id).catch(()=>{}));drawVoice()})}
+function voiceMute(){if(!V.stream)return;V.muted=!V.muted;V.stream.getAudioTracks().forEach(t=>t.enabled=!V.muted);drawVoice()}
+function dropPeer(id){if(V.pcs[id]){V.pcs[id].close();delete V.pcs[id]}if(V.audios[id]){V.audios[id].srcObject=null;delete V.audios[id]}delete V.an[id];delete V.q[id]}
+function voiceLeave(){if(!V.on&&!V.stream)return;io_.emit('v:leave');Object.keys(V.pcs).forEach(dropPeer);
+  if(V.stream)V.stream.getTracks().forEach(t=>t.stop());V.stream=null;V.on=false;V.muted=false;V.an={};drawVoice()}
+io_.on('v:sig',async m=>{if(!V.on)return;const id=m.from,d=m.d;let pc=V.pcs[id];
+  try{
+    if(d.s){
+      if(d.s.type==='offer'){pc=pc||mkPc(id);await pc.setRemoteDescription(d.s);await pc.setLocalDescription(await pc.createAnswer());io_.emit('v:sig',{to:id,d:{s:pc.localDescription}})}
+      else if(pc)await pc.setRemoteDescription(d.s);
+      if(pc)for(const c of V.q[id]||[])await pc.addIceCandidate(c).catch(()=>{});if(V.q[id])V.q[id]=[];
+    }else if(d.c){if(pc&&pc.remoteDescription)await pc.addIceCandidate(d.c).catch(()=>{});else{(V.q[id]=V.q[id]||[]).push(d.c)}}
+  }catch(e){}});
+io_.on('v:left',id=>dropPeer(id));
+io_.on('connect',()=>{if(V.on)voiceLeave()});
+setInterval(()=>{const sp=[],buf=new Uint8Array(128);
+  for(const id in V.an){V.an[id].getByteFrequencyData(buf);const v=buf.reduce((a,b)=>a+b,0)/128;if(v>18&&!(S&&id===S.you&&V.muted))sp.push(id)}
+  document.querySelectorAll('[data-pid]').forEach(el=>el.classList.toggle('sp',sp.includes(el.dataset.pid)));
+  const l=$('#vspk');if(l&&S)l.textContent=sp.length?'🔊 '+sp.map(i=>(S.players.find(p=>p.id===i)||{}).name||'').join(', '):''},250);
+</script></body></html>
